@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rug Shield — AI Smart Contract Auditor</title>
+  <meta name="description" content="AI-powered smart contract auditor. Detect rug pulls, honeypots, and scam tokens before you invest." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- Background Effects -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">🛡️</div>
+        <h1>RUG SHIELD</h1>
+      </div>
+      <p class="tagline">AI-Powered <span>Smart Contract Auditor</span> — Detect rug pulls before you invest</p>
+    </header>
+
+    <!-- Search -->
+    <section class="search-section">
+      <div class="search-box">
+        <input 
+          type="text" 
+          id="searchInput" 
+          placeholder="Paste contract address (0x...)" 
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <button id="searchBtn">ANALYZE</button>
+      </div>
+
+      <div class="examples">
+        <span class="example-chip" data-address="0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984">UNI</span>
+        <span class="example-chip" data-address="0x6B175474E89094C44Da98b954EedeAC495271d0F">DAI</span>
+        <span class="example-chip" data-address="0xdAC17F958D2ee523a2206206994597C13D831ec7">USDT</span>
+        <span class="example-chip" data-address="0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599">WBTC</span>
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <div id="loading" class="loading">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Scanning contract for vulnerabilities…</p>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="error-box">
+      <p id="errorMsg"></p>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="results">
+
+      <!-- Risk Score Hero -->
+      <div class="risk-hero">
+        <div class="risk-gauge">
+          <svg viewBox="0 0 160 160">
+            <circle class="risk-gauge-bg" cx="80" cy="80" r="70" />
+            <circle id="gaugeFill" class="risk-gauge-fill" cx="80" cy="80" r="70" />
+          </svg>
+          <div class="risk-score-value">
+            <div id="riskScoreNumber" class="risk-score-number">0</div>
+            <div class="risk-score-max">/ 100</div>
+          </div>
+        </div>
+        <div id="riskLabel" class="risk-label">SCANNING</div>
+        <div id="contractName" class="contract-name">—</div>
+        <div id="riskAddress" class="risk-address"></div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div id="statFindings" class="stat-value">0</div>
+          <div class="stat-label">Findings</div>
+        </div>
+        <div class="stat-card">
+          <div id="statCritical" class="stat-value">0</div>
+          <div class="stat-label">Critical</div>
+        </div>
+        <div class="stat-card">
+          <div id="statVerified" class="stat-value">—</div>
+          <div class="stat-label">Verified</div>
+        </div>
+        <div class="stat-card">
+          <div id="statLines" class="stat-value">—</div>
+          <div class="stat-label">Lines</div>
+        </div>
+      </div>
+
+      <!-- Findings Section -->
+      <div id="findingsSection" class="section">
+        <div class="section-header">
+          <div class="section-icon red">⚠️</div>
+          <span class="section-title">Security Findings</span>
+          <span id="findingsCount" class="section-count">0</span>
+        </div>
+        <div id="findingsList" class="finding-list"></div>
+      </div>
+
+      <!-- Ownership Section -->
+      <div id="ownershipSection" class="section" style="display:none;">
+        <div class="section-header">
+          <div class="section-icon blue">🔐</div>
+          <span class="section-title">Ownership & Access Control</span>
+        </div>
+        <div id="ownershipTags" class="ownership-tags"></div>
+      </div>
+
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+      <strong>⚠️ Disclaimer:</strong> Rug Shield performs static analysis based on pattern matching. 
+      It does NOT guarantee safety. Always DYOR. Smart contract audits are not financial advice.
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <div class="footer-links">
+        <a href="https://etherscan.io" target="_blank">Etherscan</a>
+        <a href="https://github.com" target="_blank">GitHub</a>
+      </div>
+      <p>Rug Shield v1.0 — Built with 🛡️ by Hades</p>
+    </footer>
+
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

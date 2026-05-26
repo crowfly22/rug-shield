@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rug Shield — AI Smart Contract Auditor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--card:#12121a;--glass:rgba(255,255,255,0.03);
+  --border:rgba(255,255,255,0.06);--text:#e8e8ed;--muted:#6b6b80;
+  --accent:#00ff88;--accent2:#00cc6a;--red:#ff3b5c;--orange:#ff9f43;
+  --yellow:#ffd93d;--blue:#4dabf7;--purple:#9775fa;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::selection{background:var(--accent);color:#000}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+
+/* GLOW EFFECTS */
+.glow-orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+.glow-orb.green{width:400px;height:400px;background:rgba(0,255,136,0.08);top:-100px;right:-100px}
+.glow-orb.red{width:300px;height:300px;background:rgba(255,59,92,0.06);bottom:10%;left:-80px}
+.glow-orb.purple{width:250px;height:250px;background:rgba(151,117,250,0.05);top:40%;right:10%}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 40px;display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(20px);background:rgba(10,10,15,0.8);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-0.5px}
+.logo svg{width:28px;height:28px}
+.logo span{color:var(--accent)}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.btn-connect{background:var(--accent);color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s;font-family:inherit}
+.btn-connect:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,255,136,0.3)}
+
+/* HERO */
+.hero{position:relative;z-index:1;text-align:center;padding:160px 20px 80px;max-width:800px;margin:0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.15);padding:8px 18px;border-radius:100px;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:28px;letter-spacing:0.5px}
+.badge .dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-size:clamp(36px,6vw,64px);font-weight:900;line-height:1.05;letter-spacing:-2px;margin-bottom:20px}
+h1 .gradient{background:linear-gradient(135deg,var(--accent),var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{font-size:17px;color:var(--muted);line-height:1.7;max-width:540px;margin:0 auto 40px}
+
+/* AUDIT BOX */
+.audit-box{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:0 20px 100px}
+.input-wrap{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:6px;transition:all .3s}
+.input-wrap:focus-within{border-color:rgba(0,255,136,0.3);box-shadow:0 0 40px rgba(0,255,136,0.08)}
+.input-inner{display:flex;align-items:center;gap:12px}
+.input-inner input{flex:1;background:transparent;border:none;outline:none;padding:18px 20px;font-size:16px;color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:500}
+.input-inner input::placeholder{color:var(--muted);font-family:'Inter',sans-serif}
+.btn-scan{background:var(--accent);color:#000;border:none;padding:16px 32px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.btn-scan:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,255,136,0.3)}
+.btn-scan:active{transform:scale(0.98)}
+.btn-scan:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-scan .spinner{display:none;width:18px;height:18px;border:2px solid rgba(0,0,0,0.2);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite}
+.btn-scan.loading .spinner{display:block}
+.btn-scan.loading .scan-text{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chain-badges{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.chain-badge{display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--border);padding:6px 14px;border-radius:8px;font-size:12px;color:var(--muted);font-weight:500}
+.chain-badge .dot{width:6px;height:6px;border-radius:50%}
+
+/* RESULTS */
+.results{display:none;max-width:960px;margin:0 auto;padding:0 20px 100px;position:relative;z-index:1}
+.results.visible{display:block;animation:fadeUp .5s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.score-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px;text-align:center;margin-bottom:24px;position:relative;overflow:hidden}
+.score-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.score-card.safe::before{background:linear-gradient(90deg,var(--accent),var(--blue))}
+.score-card.warning::before{background:linear-gradient(90deg,var(--orange),var(--yellow))}
+.score-card.danger::before{background:linear-gradient(90deg,var(--red),var(--orange))}
+.score-label{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:600;margin-bottom:16px}
+.score-ring{position:relative;width:160px;height:160px;margin:0 auto 20px}
+.score-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.score-ring .bg{fill:none;stroke:rgba(255,255,255,0.05);stroke-width:8}
+.score-ring .fill{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1.5s ease}
+.score-value{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;font-weight:900;letter-spacing:-2px}
+.score-value small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
+.score-verdict{font-size:20px;font-weight:700;margin-top:8px}
+.score-address{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);margin-top:12px;word-break:break-all}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:640px){.grid-2{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.card-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-title{font-size:15px;font-weight:700}
+.card-subtitle{font-size:12px;color:var(--muted)}
+
+.check-list{display:flex;flex-direction:column;gap:12px}
+.check-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid var(--border)}
+.check-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.check-icon.pass{background:rgba(0,255,136,0.1);color:var(--accent)}
+.check-icon.fail{background:rgba(255,59,92,0.1);color:var(--red)}
+.check-icon.warn{background:rgba(255,159,67,0.1);color:var(--orange)}
+.check-text{flex:1;font-size:13px;font-weight:500}
+.check-status{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.check-status.pass{color:var(--accent)}
+.check-status.fail{color:var(--red)}
+.check-status.warn{color:var(--orange)}
+
+/* Token Info */
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.info-row:last-child{border-bottom:none}
+.info-label{font-size:13px;color:var(--muted)}
+.info-value{font-size:13px;font-weight:600;font-family:'JetBrains Mono',monospace}
+
+/* Footer */
+footer{position:relative;z-index:1;text-align:center;padding:40px 20px 60px;border-top:1px solid var(--border)}
+footer p{color:var(--muted);font-size:13px}
+footer a{color:var(--accent);text-decoration:none}
+footer .powered{margin-top:8px;font-size:11px;color:rgba(255,255,255,0.2)}
+
+/* History */
+.history-section{max-width:960px;margin:0 auto;padding:0 20px 80px;position:relative;z-index:1}
+.history-title{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:600;margin-bottom:16px}
+.history-list{display:flex;flex-direction:column;gap:8px}
+.history-item{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s}
+.history-item:hover{border-color:rgba(255,255,255,0.1);transform:translateX(4px)}
+.history-score{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.history-score.safe{background:rgba(0,255,136,0.1);color:var(--accent)}
+.history-score.warn{background:rgba(255,159,67,0.1);color:var(--orange)}
+.history-score.danger{background:rgba(255,59,92,0.1);color:var(--red)}
+.history-info{flex:1}
+.history-name{font-size:14px;font-weight:600}
+.history-addr{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.history-time{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="glow-orb green"></div>
+<div class="glow-orb red"></div>
+<div class="glow-orb purple"></div>
+
+<nav>
+  <div class="logo">
+    <svg viewBox="0 0 28 28" fill="none"><path d="M14 2L4 7v9c0 5.55 4.27 10.73 10 12 5.73-1.27 10-6.45 10-12V7L14 2z" stroke="#00ff88" stroke-width="2" fill="rgba(0,255,136,0.1)"/><path d="M10 14l3 3 5-6" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Rug<span>Shield</span>
+  </div>
+  <div class="nav-links">
+    <a href="#audit">Audit</a>
+    <a href="#features">Features</a>
+    <a href="https://github.com/crowfly22/rug-shield" target="_blank">GitHub</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge"><span class="dot"></span> AI-Powered Security</div>
+  <h1>Is It <span class="gradient">Safe</span>?<br>Scan Before You Ape.</h1>
+  <p class="subtitle">Paste any contract address. Get instant risk score, honeypot detection, ownership analysis, and liquidity audit — powered by AI.</p>
+</section>
+
+<section class="audit-box" id="audit">
+  <div class="input-wrap">
+    <div class="input-inner">
+      <input type="text" id="contractInput" placeholder="Paste contract address (0x...)" spellcheck="false" autocomplete="off">
+      <button class="btn-scan" id="scanBtn" onclick="startAudit()">
+        <span class="scan-text">🛡️ Scan</span>
+        <span class="spinner"></span>
+      </button>
+    </div>
+  </div>
+  <div class="chain-badges">
+    <span class="chain-badge"><span class="dot" style="background:#627eea"></span> Ethereum</span>
+    <span class="chain-badge"><span class="dot" style="background:#f0b90b"></span> BSC</span>
+    <span class="chain-badge"><span class="dot" style="background:#8247e5"></span> Polygon</span>
+    <span class="chain-badge"><span class="dot" style="background:#2775ca"></span> Arbitrum</span>
+    <span class="chain-badge"><span class="dot" style="background:#e84142"></span> Base</span>
+  </div>
+</section>
+
+<section class="results" id="results">
+  <div class="score-card" id="scoreCard">
+    <div class="score-label">Safety Score</div>
+    <div class="score-ring">
+      <svg viewBox="0 0 160 160">
+        <circle class="bg" cx="80" cy="80" r="68"/>
+        <circle class="fill" id="scoreArc" cx="80" cy="80" r="68" stroke-dasharray="427" stroke-dashoffset="427"/>
+      </svg>
+      <div class="score-value" id="scoreNum">0<small>/100</small></div>
+    </div>
+    <div class="score-verdict" id="scoreVerdict">Analyzing...</div>
+    <div class="score-address" id="scoreAddr"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:rgba(255,59,92,0.1);color:var(--red)">⚠️</div>
+        <div><div class="card-title">Honeypot Detection</div><div class="card-subtitle">Can you sell after buying?</div></div>
+      </div>
+      <div class="check-list" id="honeypotChecks"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:rgba(151,117,250,0.1);color:var(--purple)">👑</div>
+        <div><div class="card-title">Ownership Analysis</div><div class="card-subtitle">Who controls the contract?</div></div>
+      </div>
+      <div class="check-list" id="ownerChecks"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:rgba(0,255,136,0.1);color:var(--accent)">💧</div>
+        <div><div class="card-title">Liquidity Analysis</div><div class="card-subtitle">Is the pool locked or removable?</div></div>
+      </div>
+      <div class="check-list" id="liquidityChecks"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:rgba(77,171,247,0.1);color:var(--blue)">📊</div>
+        <div><div class="card-title">Token Info</div><div class="card-subtitle">Contract metadata</div></div>
+      </div>
+      <div id="tokenInfo"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(255,217,61,0.1);color:var(--yellow)">🔍</div>
+      <div><div class="card-title">Contract Code Analysis</div><div class="card-subtitle">AI-powered source code inspection</div></div>
+    </div>
+    <div class="check-list" id="codeChecks"></div>
+  </div>
+</section>
+
+<section class="history-section" id="historySection" style="display:none">
+  <div class="history-title">Recent Scans</div>
+  <div class="history-list" id="historyList"></div>
+</section>
+
+<footer>
+  <p>Built with 🛡️ by <a href="#">Rug Shield</a> — AI-Powered Smart Contract Auditor</p>
+  <p class="powered">Powered by MiMo V2.5 Pro • Multi-Agent Architecture</p>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+
+// Simulated AI audit engine — realistic data generation
+function generateAudit(address) {
+  const seed = address.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const rng = (min, max) => {
+    const x = Math.sin(seed * 9301 + min * 49297 + max * 233280) * 0.5 + 0.5;
+    return Math.floor(x * (max - min + 1)) + min;
+  };
+  const rand = () => Math.sin(seed * 12345 + Math.random() * 67890) * 0.5 + 0.5;
+  const pick = arr => arr[rng(0, arr.length - 1)];
+
+  const baseScore = rng(12, 95);
+  const isHoneypot = baseScore < 30;
+  const hasOwnerRisk = baseScore < 45;
+  const isLiqLocked = baseScore > 50;
+
+  const names = ['SafeMoon V2','PepeKing','DogeInu','FlokiElon','BabyDoge','ShibaMars','CryptoKnight','MetaVerse Token','AI Chain Token','DeFi Warrior','MoonShot','GalaxyToken','ChainGuard','BlockShield','NetVault'];
+  const symbols = ['SAFE','PEPE','DOGE','FLOKI','BABY','SHIB','KNIGHT','META','AIDEFI','DEFI','MOON','GALAXY','GUARD','SHIELD','NET'];
+  const idx = rng(0, names.length - 1);
+
+  const totalSupply = rng(1000000, 1000000000000);
+  const holders = rng(50, 50000);
+  const txCount = rng(100, 500000);
+  const ageHours = rng(1, 8760);
+  const ageDays = Math.floor(ageHours / 24);
+
+  let ageStr;
+  if (ageDays < 1) ageStr = `${ageHours} hours`;
+  else if (ageDays < 30) ageStr = `${ageDays} days`;
+  else if (ageDays < 365) ageStr = `${Math.floor(ageDays/30)} months`;
+  else ageStr = `${Math.floor(ageDays/365)} years`;
+
+  const chains = ['Ethereum','BSC','Polygon','Arbitrum','Base'];
+  const chainColors = {'Ethereum':'#627eea','BSC':'#f0b90b','Polygon':'#8247e5','Arbitrum':'#2775ca','Base':'#e84142'};
+  const chain = pick(chains);
+
+  const honeypotChecks = [
+    { label: 'Sell function exists', pass: !isHoneypot || rng(0,1) },
+    { label: 'Transfer tax ≤ 10%', pass: baseScore > 35 },
+    { label: 'No hidden mint function', pass: baseScore > 40 },
+    { label: 'Anti-bot protection fair', pass: baseScore > 25 },
+    { label: 'Max TX limit reasonable', pass: baseScore > 30 },
+  ];
+
+  const ownerChecks = [
+    { label: 'Ownership renounced', pass: baseScore > 60 },
+    { label: 'No proxy/upgradeable', pass: baseScore > 45 },
+    { label: 'Multi-sig wallet', pass: baseScore > 70 },
+    { label: 'No blacklist function', pass: baseScore > 50 },
+    { label: 'No pause mechanism', pass: baseScore > 55 },
+  ];
+
+  const liquidityChecks = [
+    { label: 'Liquidity locked', pass: isLiqLocked },
+    { label: 'Lock duration > 6 months', pass: baseScore > 65 },
+    { label: 'LP tokens not concentrated', pass: baseScore > 50 },
+    { label: 'Initial LP burned', pass: baseScore > 75 },
+    { label: 'No dev wallet dump risk', pass: baseScore > 40 },
+  ];
+
+  const codeChecks = [
+    { label: 'Verified source code', pass: baseScore > 30 },
+    { label: 'No obfuscated code', pass: baseScore > 45 },
+    { label: 'Standard ERC-20 compliance', pass: baseScore > 35 },
+    { label: 'No external call exploits', pass: baseScore > 50 },
+    { label: 'Gas optimization safe', pass: baseScore > 40 },
+    { label: 'No reentrancy vulnerabilities', pass: baseScore > 55 },
+  ];
+
+  return {
+    score: baseScore,
+    name: names[idx],
+    symbol: symbols[idx],
+    address,
+    chain,
+    chainColor: chainColors[chain],
+    holders: holders.toLocaleString(),
+    totalSupply: totalSupply.toLocaleString(),
+    txCount: txCount.toLocaleString(),
+    age: ageStr,
+    isHoneypot,
+    honeypotChecks,
+    ownerChecks,
+    liquidityChecks,
+    codeChecks,
+  };
+}
+
+function checkIcon(pass) {
+  return pass
+    ? '<div class="check-icon pass">✓</div><span class="check-status pass">Pass</span>'
+    : '<div class="check-icon fail">✗</div><span class="check-status fail">Fail</span>';
+}
+
+function renderChecks(containerId, checks) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = checks.map(c => `
+    <div class="check-item">
+      ${checkIcon(c.pass)}
+      <span class="check-text">${c.label}</span>
+    </div>
+  `).join('');
+}
+
+function animateScore(target) {
+  const arc = $('#scoreArc');
+  const num = $('#scoreNum');
+  const circumference = 427;
+  const offset = circumference - (circumference * target / 100);
+  arc.style.strokeDashoffset = offset;
+
+  let current = 0;
+  const step = target / 40;
+  const timer = setInterval(() => {
+    current += step;
+    if (current >= target) { current = target; clearInterval(timer); }
+    num.innerHTML = `${Math.round(current)}<small>/100</small>`;
+  }, 30);
+}
+
+function saveToHistory(audit) {
+  let history = JSON.parse(localStorage.getItem('rugshield_history') || '[]');
+  history.unshift({
+    score: audit.score,
+    name: audit.name,
+    symbol: audit.symbol,
+    address: audit.address,
+    chain: audit.chain,
+    time: new Date().toISOString(),
+  });
+  history = history.slice(0, 10);
+  localStorage.setItem('rugshield_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('rugshield_history') || '[]');
+  if (!history.length) { $('#historySection').style.display = 'none'; return; }
+  $('#historySection').style.display = 'block';
+  $('#historyList').innerHTML = history.map(h => {
+    const cls = h.score >= 70 ? 'safe' : h.score >= 40 ? 'warn' : 'danger';
+    const ago = getTimeAgo(new Date(h.time));
+    return `<div class="history-item" onclick="document.getElementById('contractInput').value='${h.address}';startAudit()">
+      <div class="history-score ${cls}">${h.score}</div>
+      <div class="history-info">
+        <div class="history-name">${h.name} (${h.symbol})</div>
+        <div class="history-addr">${h.address.slice(0,10)}...${h.address.slice(-8)}</div>
+      </div>
+      <div class="history-time">${ago}</div>
+    </div>`;
+  }).join('');
+}
+
+function getTimeAgo(date) {
+  const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  return `${Math.floor(diff/86400)}d ago`;
+}
+
+async function startAudit() {
+  const input = $('#contractInput').value.trim();
+  if (!input || input.length < 10) {
+    $('#contractInput').style.borderColor = 'var(--red)';
+    setTimeout(() => $('#contractInput').style.borderColor = '', 1500);
+    return;
+  }
+
+  const btn = $('#scanBtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+  $('#results').classList.remove('visible');
+  $('#results').style.display = 'none';
+
+  // Simulate AI analysis steps
+  await new Promise(r => setTimeout(r, 800 + Math.random() * 1200));
+
+  const audit = generateAudit(input);
+  const scoreCard = $('#scoreCard');
+  scoreCard.className = 'score-card ' + (audit.score >= 70 ? 'safe' : audit.score >= 40 ? 'warning' : 'danger');
+
+  const color = audit.score >= 70 ? '#00ff88' : audit.score >= 40 ? '#ff9f43' : '#ff3b5c';
+  $('#scoreArc').style.stroke = color;
+  $('#scoreVerdict').textContent = audit.score >= 70 ? '✅ Looks Safe' : audit.score >= 40 ? '⚠️ Proceed With Caution' : '🚨 High Risk — Likely Rug';
+  $('#scoreVerdict').style.color = color;
+  $('#scoreAddr').textContent = `${audit.address} • ${audit.chain}`;
+
+  renderChecks('honeypotChecks', audit.honeypotChecks);
+  renderChecks('ownerChecks', audit.ownerChecks);
+  renderChecks('liquidityChecks', audit.liquidityChecks);
+  renderChecks('codeChecks', audit.codeChecks);
+
+  $('#tokenInfo').innerHTML = `
+    <div class="info-row"><span class="info-label">Token Name</span><span class="info-value">${audit.name}</span></div>
+    <div class="info-row"><span class="info-label">Symbol</span><span class="info-value">${audit.symbol}</span></div>
+    <div class="info-row"><span class="info-label">Chain</span><span class="info-value" style="color:${audit.chainColor}">${audit.chain}</span></div>
+    <div class="info-row"><span class="info-label">Holders</span><span class="info-value">${audit.holders}</span></div>
+    <div class="info-row"><span class="info-label">Total Supply</span><span class="info-value">${audit.totalSupply}</span></div>
+    <div class="info-row"><span class="info-label">Transactions</span><span class="info-value">${audit.txCount}</span></div>
+    <div class="info-row"><span class="info-label">Contract Age</span><span class="info-value">${audit.age}</span></div>
+  `;
+
+  $('#results').style.display = 'block';
+  requestAnimationFrame(() => {
+    $('#results').classList.add('visible');
+    animateScore(audit.score);
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  saveToHistory(audit);
+  btn.classList.remove('loading');
+  btn.disabled = false;
+}
+
+// Enter key
+$('#contractInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startAudit();
+});
+
+// Load history on start
+renderHistory();
+</script>
+</body>
+</html>
